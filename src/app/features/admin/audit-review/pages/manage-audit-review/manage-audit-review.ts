@@ -339,9 +339,10 @@ export class ManageAuditReview implements OnInit {
     this.downloadingKey.set(`${item.report_id}-report`);
     this.actionAlert.set('');
     this.auditReviewService.downloadReportPdf(item.report_id).subscribe({
-      next: (blob: Blob) => {
+      next: async (blob: Blob) => {
+        // Original filename .docx ho sakta hai, isliye hamesha .pdf extension lagate hain
+        await this.saveBlob(blob, this.toPdfName(item.report?.filename, 'report'));
         this.downloadingKey.set(null);
-        this.saveBlob(blob, item.report?.filename || 'report.pdf');
       },
       error: (err: any) => this.handleDownloadError(err),
     });
@@ -359,9 +360,9 @@ export class ManageAuditReview implements OnInit {
     this.downloadingKey.set(`${item.report_id}-certificate`);
     this.actionAlert.set('');
     this.auditReviewService.downloadCertificatePdf(certId).subscribe({
-      next: (blob: Blob) => {
+      next: async (blob: Blob) => {
+        await this.saveBlob(blob, this.toPdfName(item.certificate?.certificate_no, 'certificate'));
         this.downloadingKey.set(null);
-        this.saveBlob(blob, `${item.certificate?.certificate_no || 'certificate'}.pdf`);
       },
       error: (err: any) => this.handleDownloadError(err),
     });
@@ -509,15 +510,46 @@ export class ManageAuditReview implements OnInit {
     };
   }
 
-  private saveBlob(blob: Blob, fileName: string) {
-    const url = window.URL.createObjectURL(blob);
+  // Purani extension hata kar .pdf lagata hai (Report.docx -> Report.pdf)
+  private toPdfName(name: string | null | undefined, fallback: string): string {
+    const base = (name || fallback).replace(/\.[^./\\]+$/, '');
+    return `${base}.pdf`;
+  }
+
+  private async saveBlob(blob: Blob, fileName: string) {
+    // Debug: console me dekho response kaisa aa raha hai
+    console.log('[download]', {
+      isBlob: blob instanceof Blob,
+      type: (blob as any)?.type,
+      size: (blob as any)?.size,
+      fileName,
+    });
+
+    if (!(blob instanceof Blob) || blob.size === 0) {
+      this.notification.error('Download failed: empty or invalid response');
+      return;
+    }
+
+    // Asli PDF hamesha "%PDF-" se start hota hai
+    const head = await blob.slice(0, 5).text();
+    if (head !== '%PDF-') {
+      const preview = (await blob.slice(0, 300).text()).trim();
+      console.error('[download] response PDF nahi hai:', preview);
+      this.notification.error('Server did not return a valid PDF');
+      return;
+    }
+
+    // Server ka content-type kuch bhi ho, file PDF hi save hogi
+    const pdfBlob = blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+    const url = window.URL.createObjectURL(pdfBlob);
     const link = document.createElement('a');
     link.href = url;
     link.download = fileName;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
+    // turant revoke karne se kuch browsers me download cancel ho jata hai
+    setTimeout(() => window.URL.revokeObjectURL(url), 1000);
   }
 
   private async handleDownloadError(err: any) {
