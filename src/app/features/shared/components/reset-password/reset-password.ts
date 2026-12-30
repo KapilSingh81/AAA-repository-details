@@ -72,8 +72,8 @@ export class ResetPassword {
   setInitialForm() {
     this.resetPwdForm = this.fb.group(
       {
-        email: [null, [Validators.required, Validators.email]],
-        newPwd: [null, [Validators.required, passwordStrengthValidator()]],
+        email: [null, [Validators.required, Validators.email, Validators.maxLength(254)]],
+        newPwd: [null, [Validators.required, Validators.maxLength(256), passwordStrengthValidator()]],
         retypePwd: [null, [Validators.required]],
       },
       { validators: passwordMatchValidator() }
@@ -93,6 +93,13 @@ export class ResetPassword {
     this.bsmodalService.hide();
   }
 
+  /** Admin kisi aur ka password reset kare to admin ka apna session chalta rahe */
+  private logoutIfOwnPassword(email: string) {
+    const ownEmail = this.authService.currentUser()?.email;
+    if (ownEmail && ownEmail.toLowerCase() !== email.toLowerCase()) return;
+    this.authService.logoutUser('Please login with your new password.');
+  }
+
   submit(e: any, formValue: any) {
     e.preventDefault();
     if (this.resetPwdForm.invalid) {
@@ -110,8 +117,11 @@ export class ResetPassword {
         if (res?.body?.code === 200) {
           this.notificationService.success(res?.body?.message);
           this.bsmodalService.hide();
+          this.logoutIfOwnPassword(payload.email);
         } else {
-          this.notificationService.error(res?.body?.message || 'Something went wrong');
+          this.notificationService.error(
+            res?.body?.message || res?.error?.message || 'Something went wrong',
+          );
         }
       },
       error: () => {

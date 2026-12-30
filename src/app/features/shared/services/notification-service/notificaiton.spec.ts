@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 
-import { Notificaiton } from './notificaiton';
+import { NotificationService } from './notificaiton';
 
-describe('Notificaiton', () => {
-  let service: Notificaiton;
+describe('NotificationService', () => {
+  let service: NotificationService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({});
-    service = TestBed.inject(Notificaiton);
+    service = TestBed.inject(NotificationService);
   });
 
   it('should be created', () => {

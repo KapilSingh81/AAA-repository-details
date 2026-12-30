@@ -22,11 +22,10 @@ export const authGuard: CanActivateFn = async (route, state) => {
     return false;
   }
   if (allowedRoles && allowedRoles.length > 0) {
-    const hasRole = allowedRoles.includes(userData.role);
+    const hasRole = allowedRoles.includes(userData.role?.toLowerCase());
 
     if (!hasRole) {
-      router.navigate(['/']);
-      return false;
+      return router.createUrlTree(['/user/dashboard/home']);
     }
   }
 

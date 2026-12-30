@@ -15,7 +15,7 @@
         </div>
         <form class="flex flex-col gap-3">
             <div>
-                <input type="text" placeholder="Email" autocomplete="username" class="form-control mb-1"
+                <input type="text" placeholder="Email" autocomplete="username" [attr.maxlength]="maxEmailLength" class="form-control mb-1"
                     [value]="form().email || null" (input)="setField('email', $any($event.target).value)"
                     [class.border-red-500]="errors()['email']" />
                 @if (errors()['email'] && touched()['email']) {
@@ -26,6 +26,7 @@
             </div>
             <div class="relative">
                 <input [type]="showPassword() ? 'text' : 'password'" placeholder="Password"
+                    autocomplete="current-password" [attr.maxlength]="maxPasswordLength"
                     class="form-control pr-10 mb-1" [value]="form().password"
                     (input)="setField('password', $any($event.target).value)"
                     [class.border-red-500]="errors()['password']" />

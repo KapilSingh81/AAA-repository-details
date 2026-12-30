@@ -6,7 +6,7 @@
             </div>
             <div class="col-span-3">
                 <ul class="flex items-center gap-2">
-                    @for(data of menu() ; track data?.name) {
+                    @for(data of visibleMenu() ; track data?.name) {
                     @if(!data?.subNav?.length) {
                     <li (click)="onMenuItemClick(data, $event)"
                         class="group flex items-center px-4 py-2.5 rounded-md cursor-pointer" [ngClass]="{
@@ -204,7 +204,7 @@
                         <div class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center overflow-hidden">
                             <img src="images/no-image.png" alt="User" class="w-full h-full object-cover" />
                         </div>
-                        <span>Admin</span>
+                        <span>{{ isAdmin() ? 'Admin' : 'User' }}</span>
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
                             stroke="currentColor" class="size-4">
                             <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />

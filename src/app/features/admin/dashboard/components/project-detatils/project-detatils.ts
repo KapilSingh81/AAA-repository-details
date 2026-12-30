@@ -119,7 +119,7 @@ export class ProjectDetails implements OnInit {
     this.notification.error('You are not authorized to download this certificate. Please login again.');
   }
 
-  // Handle certificate download with token in URL
+  // Token header mein jata hai (interceptor), URL mein nahi
   handleCertificateDownload(cert: any) {
     if (!this.isAuthorized()) {
       this.showUnauthorizedMessage();
@@ -127,35 +127,29 @@ export class ProjectDetails implements OnInit {
       return;
     }
 
-    const token = this.cookieService.get('aaa-token');
-    if (!token) {
-      this.notification.error('Session expired. Please login again.');
-      this.router.navigate(['/login']);
-      return;
-    }
-
-    const url = cert?.download_url;
-    if (!url) {
+    if (!cert?.id) {
       this.notification.error('Download URL not available');
       return;
     }
 
     this.isDownloading.set(cert.id);
-    const separator = url.includes('?') ? '&' : '?';
-    const downloadUrl = `${url}${separator}token=${encodeURIComponent(token)}`;
-
-    const newWindow = window.open(downloadUrl, '_blank');
-    setTimeout(() => {
-      this.isDownloading.set(null);
-    }, 2000);
-
-    if (newWindow) {
-      this.notification.success('Certificate download started');
-    } else {
-      // If popup blocked, try direct navigation
-      window.location.href = downloadUrl;
-      this.notification.success('Certificate download started');
-    }
+    this.documentService.downloadCertificatePdf(cert.id).subscribe({
+      next: (res) => {
+        this.isDownloading.set(null);
+        const name = (cert.certificate_name || 'certificate').replace(/\.(pdf|docx?)$/i, '');
+        const objectUrl = URL.createObjectURL(res.body as Blob);
+        const link = document.createElement('a');
+        link.href = objectUrl;
+        link.download = `${name}.pdf`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        this.notification.success('Certificate download started');
+      },
+      error: () => {
+        this.isDownloading.set(null);
+        this.notification.error('Certificate download failed');
+      },
+    });
   }
 
   getProjectDetailsData() {
