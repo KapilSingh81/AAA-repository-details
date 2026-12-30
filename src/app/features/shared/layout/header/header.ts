@@ -1,4 +1,4 @@
-import { Component, HostListener, inject, OnDestroy, OnInit, Renderer2, signal } from '@angular/core';
+import { Component, computed, HostListener, inject, OnDestroy, OnInit, Renderer2, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from "@angular/router";
 import { Footer } from "../footer/footer";
@@ -22,7 +22,9 @@ export class Header implements OnInit, OnDestroy {
   private notificationApi = inject(CommonService);
   private notificationTimer: any;
 
+  isAdmin = this.loginService.isAdmin;
   menu = signal<any[]>(ADMIN_MENU);
+  visibleMenu = computed(() => this.menu().filter((item) => !item.adminOnly || this.isAdmin()));
   currentBasePath = signal('');
   notifications = signal<any[]>([]);
   unreadCount = signal(0);
@@ -165,7 +167,9 @@ export class Header implements OnInit, OnDestroy {
 
   onNotificationClick(notification: any) {
     this.isNotificationOpen = false;
-    this.router.navigateByUrl('/user/audit-review/repository');
+    this.router.navigateByUrl(
+      this.isAdmin() ? '/user/audit-review/repository' : '/user/audit/repository',
+    );
   }
 
   getNotificationTitle(type: string): string {

@@ -462,7 +462,7 @@ export class GenerateNewDocument implements OnInit {
     delete metadata.execution_period_from;
     delete metadata.execution_period_to;
 
-    return {
+    return this.dropNulls({
       project_name: formValue.project_name,
       client_name: formValue.client_name,
       audit_type: formValue.audit_type,
@@ -471,6 +471,9 @@ export class GenerateNewDocument implements OnInit {
       // image URLs are merged back into evidence.interim / evidence.final
       findings: formValue.findings.map((f: any) => {
         const { evidence_stage, evidence_items, evidence_images, evidence, ...rest } = f;
+        // API sirf enum values leti hai: khali "" par 422 aata hai, field na bhejne par default lagta hai
+        if (!rest.status) delete rest.status;
+        if (!rest.observation_type) delete rest.observation_type;
         const clean = (a: string[] | null | undefined) =>
           (a ?? []).filter((v) => typeof v === 'string' && v.trim().length > 0);
         return {
@@ -501,7 +504,29 @@ export class GenerateNewDocument implements OnInit {
           : [],
       },
       document_generate: !this.isDraft(),
-    };
+    });
+  }
+
+  /** reset() ke baad controls null ho jate hain aur API null string par 422 deti hai */
+  private dropNulls(value: any): any {
+    if (Array.isArray(value)) return value.map((item) => this.dropNulls(item));
+    if (value === null || typeof value !== 'object') return value;
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([, v]) => v !== null && v !== undefined)
+        .map(([key, v]) => [key, this.dropNulls(v)]),
+    );
+  }
+
+  private getSaveErrorMessage(res: any): string {
+    const body = res?.error ?? res?.body;
+    const detail = body?.detail;
+    if (Array.isArray(detail)) {
+      return detail
+        .map((d: any) => `${(d?.loc ?? []).slice(1).join(' > ')}: ${d?.msg ?? 'Invalid value'}`)
+        .join(', ');
+    }
+    return body?.message || (typeof detail === 'string' ? detail : '') || 'Document generation failed.';
   }
 
   generateDocument(): void {
@@ -523,7 +548,9 @@ export class GenerateNewDocument implements OnInit {
     //   ? this.documentService.updateDocument(payload, this.documentId())
     //   : this.documentService.generateDocument(payload);
 
-    const service = this.documentService.updateDocument(payload, this.documentId());
+    const service = this.documentId()
+      ? this.documentService.updateDocument(payload, this.documentId())
+      : this.documentService.generateDocument(payload);
 
     service.subscribe({
       next: (res: any) => {
@@ -535,12 +562,12 @@ export class GenerateNewDocument implements OnInit {
             this.router.navigateByUrl('user/audit/repository');
           }, 2000);
         } else {
-          this.notificationService.error(res?.body?.message || 'Document generation failed.');
+          this.notificationService.error(this.getSaveErrorMessage(res));
         }
       },
       error: (error: any) => {
         this.loading.set(false);
-        this.notificationService.error(error?.error?.message || 'Document generation failed.');
+        this.notificationService.error(this.getSaveErrorMessage(error));
       },
     });
   }
@@ -646,8 +673,6 @@ export class GenerateNewDocument implements OnInit {
 
   private patchFormWithData(data: any): void {
     const execPeriod = this.parseExecutionPeriod(data.metadata?.execution_period);
-    console.log(data);
-    
     this.documentForm.patchValue({
       project_name: data.project_name,
       client_name: data.client_name,

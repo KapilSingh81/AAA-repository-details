@@ -1,9 +1,9 @@
-import { HttpClient, HttpErrorResponse, HttpHeaders, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, Observable, of } from 'rxjs';
 import { API_CONSTANT } from '../../../shared/CONSTANT/API_CONSTANT';
 import { HttpService } from '../../../shared/services/http.services.ts/http.services';
-import { CookieService } from 'ngx-cookie-service';
+import { enviornment } from '../../../../../enviornment/enviornment';
 
 @Injectable({
   providedIn: 'root',
@@ -11,8 +11,7 @@ import { CookieService } from 'ngx-cookie-service';
 export class DocumentService {
   private apiService = inject(HttpService);
   private http = inject(HttpClient);
-  private cookieService = inject(CookieService);
-  private baseUrl = 'https://dms.aaatechnologies.co.in/api/';
+  private baseUrl = enviornment.baseUrl;
 
   dashboardList(data: any): Observable<any> {
     const params: any = {
@@ -117,8 +116,6 @@ export class DocumentService {
   }
 
   private downloadPdf(path: string): Observable<HttpResponse<Blob>> {
-    const token = this.cookieService.get('aaa-token');
-    const headers = new HttpHeaders({ Authorization: `Bearer ${token}` });
-    return this.http.get(`${this.baseUrl}${path}`, { headers, observe: 'response', responseType: 'blob' });
+    return this.http.get(`${this.baseUrl}${path}`, { observe: 'response', responseType: 'blob' });
   }
 }

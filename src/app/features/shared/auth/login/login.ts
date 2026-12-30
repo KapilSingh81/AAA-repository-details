@@ -12,6 +12,9 @@ import { NotificationService } from '../../services/notification-service/notific
   imports: [CommonModule],
 })
 export class Login {
+  readonly maxEmailLength = 254;
+  readonly maxPasswordLength = 256;
+
   currentYear = signal(new Date().getFullYear());
   showPassword = signal(false);
   isLoading = signal<boolean>(false);
@@ -39,13 +42,21 @@ export class Login {
     email: [
       (v: string) => (!v ? 'Email is required' : null),
       (v: string) =>
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
+        v.length > this.maxEmailLength
+          ? `Email cannot be longer than ${this.maxEmailLength} characters`
+          : null,
+      (v: string) =>
+        /^[^\s@<>"();]+@[^\s@<>"();]+\.[^\s@<>"();]+$/.test(v)
           ? null
           : 'Please enter a valid email address (e.g., name@example.com)',
     ],
     password: [
       (v: string) => (!v ? 'Password is required' : null),
       (v: string) => (v.length >= 8 ? null : 'Password must be at least 8 characters long'),
+      (v: string) =>
+        v.length > this.maxPasswordLength
+          ? `Password cannot be longer than ${this.maxPasswordLength} characters`
+          : null,
     ],
   };
 

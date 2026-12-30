@@ -19,6 +19,7 @@ import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import { CommonService } from '../../../../shared/services/common-services/common-service';
 import { NotificationService } from '../../../../shared/services/notification-service/notificaiton';
+import { AuthService } from '../../../../shared/services/auth-service/auth-service';
 import { ApprovalPopup } from '../approval-popup/approval-popup';
 import { AddDocment } from '../../components/add-docment/add-docment';
 import { DocumentEvidance } from '../../components/document-evidance/document-evidance';
@@ -64,6 +65,7 @@ export class ManageDashboard implements OnInit {
   private notification = inject(NotificationService);
   private cookieService = inject(CookieService);
   private eRef = inject(ElementRef);
+  private authService = inject(AuthService);
 
   private searchSubject = new Subject<string>();
   private activeTriggerEl: HTMLElement | null = null;
@@ -418,7 +420,7 @@ export class ManageDashboard implements OnInit {
   }
 
   canApprove(doc: Document | null): boolean {
-    return !!doc && !!doc.report_download_url;
+    return this.authService.isAdmin() && !!doc && !!doc.report_download_url;
   }
 
   canUploadSigningAssets(doc: Document | null): boolean {

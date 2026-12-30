@@ -1,8 +1,8 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { CookieService } from 'ngx-cookie-service';
 import { Observable } from 'rxjs';
 import { API_CONSTANT } from '../../../shared/CONSTANT/API_CONSTANT';
+import { enviornment } from '../../../../../enviornment/enviornment';
 import { HttpService } from '../../../shared/services/http.services.ts/http.services';
 
 export interface AdminReportParams {
@@ -22,9 +22,8 @@ export interface ApprovalPayload {
 export class AuditReviewService {
   private apiService = inject(HttpService);
   private http = inject(HttpClient);
-  private cookieService = inject(CookieService);
 
-  private baseUrl = 'https://dms.aaatechnologies.co.in/api/';
+  private baseUrl = enviornment.baseUrl;
 
   getAdminReportStatus(params: AdminReportParams): Observable<any> {
     const query = new URLSearchParams({ period: params.period });
@@ -59,8 +58,6 @@ export class AuditReviewService {
   }
 
   private downloadPdf(path: string): Observable<Blob> {
-    const token = this.cookieService.get('aaa-token');
-    const headers = new HttpHeaders({ Authorization: `Bearer ${token}` });
-    return this.http.get(`${this.baseUrl}${path}`, { headers, responseType: 'blob' });
+    return this.http.get(`${this.baseUrl}${path}`, { responseType: 'blob' });
   }
 }
